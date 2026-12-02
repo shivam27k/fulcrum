@@ -38,7 +38,7 @@ final List<Motion> motions = [
       _t(3, 0, 1, 1), props: const [Prop('barbellBack')]),
   // 4 RDL
   _two({'H': 12, 'K': 15, 'A': 3, 'SF': 8}, {'T': 70, 'H': 87, 'K': 20, 'A': 3, 'SF': 70}, _t(3, 1, 1, 1),
-      props: const [_bb]),
+      props: const [_dbs]),
   // 5 deadlift
   Motion([
     {'T': 50, 'A': 15, 'K': 75, 'H': 110, 'SF': 50},

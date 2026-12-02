@@ -1,0 +1,4 @@
+<!-- Android 8.0 and older cannot tell a phone copy from the cloud, so nothing is copied. -->
+<full-backup-content>
+    <include domain="file" path="nothing_is_backed_up"/>
+</full-backup-content>

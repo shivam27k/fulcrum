@@ -106,6 +106,28 @@ class Store extends ChangeNotifier {
     await tmp.rename(f.path);
   }
 
+  /// Forgets everything and deletes every file the app wrote.
+  Future<void> eraseAll() async {
+    rest.stop();
+    apply(Store().toJson());
+    loadFailed = false;
+    _pending?.cancel();
+    final f = _file;
+    if (f == null) return;
+    await (_writing = _writing.then((_) async {
+      for (final x in ['', '.tmp', '.bak', '.damaged', '.bak.damaged']) {
+        final d = File('${f.path}$x');
+        if (await d.exists()) await d.delete();
+      }
+    }));
+    try {
+      // Backups made for sharing, and files picked for a restore.
+      await for (final x in (await getTemporaryDirectory()).list()) {
+        await x.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+
   String newId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
   List<Exercise> get all => [...custom.where((e) => !e.removed), ...builtIn];

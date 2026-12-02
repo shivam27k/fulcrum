@@ -1,0 +1,4 @@
+<!-- Android 9 to 11: phone-to-phone copy only, never the cloud. -->
+<full-backup-content>
+    <include domain="root" path="." requireFlags="deviceToDeviceTransfer"/>
+</full-backup-content>

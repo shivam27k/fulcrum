@@ -312,7 +312,7 @@ class _Line extends CustomPainter {
     for (final v in {lo, hi}) {
       final y = at((pts.first.$1, v)).dy;
       c.drawLine(Offset(40, y), Offset(s.width, y), Paint()..color = p.line);
-      (TextPainter(text: TextSpan(text: num1(v.roundToDouble()), style: ar(12.5, 550, tab: true, color: p.soft)), textDirection: TextDirection.ltr)..layout()).paint(c, Offset(0, y - 8));
+      (TextPainter(text: TextSpan(text: num1(hi - lo < 10 ? (v * 10).round() / 10 : v.roundToDouble()), style: ar(12.5, 550, tab: true, color: p.soft)), textDirection: TextDirection.ltr)..layout()).paint(c, Offset(0, y - 8));
     }
     final path = Path();
     for (final (i, e) in pts.indexed) {

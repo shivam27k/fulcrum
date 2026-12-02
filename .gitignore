@@ -44,3 +44,5 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /Fulcrum.apk
+/Fulcrum-play.aab
+__pycache__/

@@ -368,34 +368,44 @@ class StillMotion extends StatelessWidget {
   }
 }
 
-/// The mark: a loaded bar balancing on a fulcrum.
+/// The mark: an F whose cut ends share the slope of the fulcrum beside it.
+/// Same drawing as tool/gen_logo.py. [tilt] rocks the F on its foot; -9 is at rest.
 class LogoPainter extends CustomPainter {
   final Color fg, accent;
   final double tilt;
   LogoPainter(this.fg, this.accent, {this.tilt = -9});
+  static const _r = Radius.circular(13), _in = Radius.circular(5);
   @override
   void paint(Canvas c, Size s) {
-    final k = s.width / 64;
     c.save();
-    c.scale(k);
-    c.translate(-22, -24);
-    final f = Paint()..color = fg;
-    c.save();
-    c.translate(54, 50);
-    c.rotate(tilt * math.pi / 180);
-    c.translate(-54, -50);
-    c.drawRect(const Rect.fromLTWH(25, 48, 58, 4), f);
-    for (final x in [29.0, 70.0]) {
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, 36, 9, 28), const Radius.circular(2)), f);
-    }
-    c.restore();
+    c.scale(math.min(s.width / 40, s.height / 46));
+    c.translate(-36, -31);
     c.drawPath(
         Path()
-          ..moveTo(54, 54)
-          ..lineTo(65, 74)
-          ..lineTo(43, 74)
+          ..moveTo(66, 59)
+          ..lineTo(76, 77)
+          ..lineTo(56, 77)
           ..close(),
         Paint()..color = accent);
+    c.translate(40.5, 77);
+    c.rotate((tilt + 9) * math.pi / 180 * .4);
+    c.translate(-40.5, -77);
+    c.drawPath(
+        Path()
+          ..moveTo(36, 77)
+          ..lineTo(36, 44)
+          ..arcToPoint(const Offset(49, 31), radius: _r)
+          ..lineTo(75, 31)
+          ..lineTo(70, 40)
+          ..lineTo(50, 40)
+          ..arcToPoint(const Offset(45, 45), radius: _in, clockwise: false)
+          ..lineTo(45, 49.5)
+          ..lineTo(66, 49.5)
+          ..lineTo(61, 58.5)
+          ..lineTo(45, 58.5)
+          ..lineTo(45, 77)
+          ..close(),
+        Paint()..color = fg);
     c.restore();
   }
 

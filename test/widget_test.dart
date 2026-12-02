@@ -25,6 +25,47 @@ double ratio(Color a, Color b) {
 }
 
 void main() {
+  testWidgets('delete all my data goes back to the welcome screen', (t) async {
+    final s = Store()..profile = Profile();
+    s.installPlan(s.profile!);
+    s.toured = true;
+    await t.pumpWidget(FulcrumApp(s));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('You'));
+    await t.pump(const Duration(seconds: 1));
+    final b = find.text('Delete all my data', skipOffstage: false);
+    for (var i = 0; i < 30 && b.evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -500));
+      await t.pump(const Duration(seconds: 1));
+    }
+    await t.ensureVisible(b);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(b);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Delete all'));
+    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(seconds: 2));
+    expect(t.takeException(), isNull);
+    expect(find.text('Build my plan'), findsOneWidget);
+    expect(s.routines, isEmpty);
+  });
+
+  test('delete all my data removes the files', () async {
+    final d = await Directory.systemTemp.createTemp('fulcrum');
+    final s = Store();
+    await s.load(file: File('${d.path}/f.json'));
+    s.installPlan(Profile());
+    await s.flush();
+    await s.flush();
+    expect(d.listSync(), hasLength(2));
+    await s.eraseAll();
+    expect(d.listSync(), isEmpty);
+    final again = Store();
+    await again.load(file: File('${d.path}/f.json'));
+    expect(again.profile, isNull);
+    await d.delete(recursive: true);
+  });
+
   test('contrast: text 4.5 and graphics 3 in both themes', () {
     for (final p in [Palette.light, Palette.dark]) {
       for (final bg in [p.ground, p.surface, p.raised, p.greenWash, p.mainWash]) {

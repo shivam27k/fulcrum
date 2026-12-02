@@ -582,7 +582,7 @@ class SummaryScreen extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: TweenAnimationBuilder<double>(
                     tween: Tween(begin: 14, end: -9), duration: const Duration(milliseconds: 1200), curve: Curves.elasticOut,
-                    builder: (_, t, _) => SizedBox(width: 110, height: 94, child: CustomPaint(painter: LogoPainter(p.main, p.warm, tilt: t)))),
+                    builder: (_, t, _) => SizedBox(width: 82, height: 94, child: CustomPaint(painter: LogoPainter(p.main, p.warm, tilt: t)))),
               ),
               const SizedBox(height: 20),
               Text('Workout saved', style: context.t.displaySmall),

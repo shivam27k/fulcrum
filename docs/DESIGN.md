@@ -32,7 +32,7 @@ Archivo, one variable family (SIL Open Font License). Headings and numbers use i
 
 ## Logo
 
-A loaded bar balancing on a fulcrum. It rocks and settles on the welcome and workout-saved screens. Sources: `android/app/src/main/res/drawable/ic_fg.xml` and `LogoPainter` in `lib/ui/figure.dart`.
+An F beside a fulcrum. Every slanted edge shares one slope, 5 across to 9 down. It rocks and settles on the welcome and workout-saved screens. `tool/gen_logo.py` writes the icons and store graphics; `LogoPainter` in `lib/ui/figure.dart` draws the same shape.
 
 ## Where the app departs from the spec
 

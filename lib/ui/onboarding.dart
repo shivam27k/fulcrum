@@ -143,7 +143,7 @@ class _OnboardingState extends State<Onboarding> {
                 duration: const Duration(milliseconds: 1400),
                 curve: Curves.elasticOut,
                 builder: (_, t, _) => SizedBox(
-                    width: 200, height: 170, child: CustomPaint(painter: LogoPainter(Colors.white, Palette.dark.warm, tilt: t)))),
+                    width: 148, height: 170, child: CustomPaint(painter: LogoPainter(const Color(0xFFF6EFE3), Palette.dark.warm, tilt: t)))),
             const SizedBox(height: 28),
             Text('Fulcrum', style: ar(54, 850, wdth: 120, h: 1, color: Colors.white)),
             const SizedBox(height: 14),

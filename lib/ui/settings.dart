@@ -8,6 +8,7 @@ import '../data/planner.dart';
 import '../data/store.dart';
 import 'home.dart';
 import 'onboarding.dart';
+import 'privacy.dart';
 import 'theme.dart';
 import 'tour.dart';
 
@@ -96,7 +97,25 @@ class SettingsScreen extends StatelessWidget {
       h('About'),
       Text('Fulcrum has no account, no ads and no tracking. Form guidance follows ACE, ExRx, NASM and NSCA.', style: context.t.bodyMedium),
       const SizedBox(height: 8),
+      Text('Fulcrum is not a medical device. It does not diagnose, treat, cure or prevent any condition. Ask a doctor before you start if you are unsure.', style: context.t.bodyMedium),
+      const SizedBox(height: 8),
       Text('Stop and get help if you feel chest pain, unusual breathlessness, palpitations, faintness or sharp joint pain, or notice dark urine.', style: context.t.bodySmall),
+      const SizedBox(height: 8),
+      ListTile(
+          contentPadding: EdgeInsets.zero, title: Text('Privacy policy', style: context.t.titleSmall), trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()))),
+      ListTile(
+          contentPadding: EdgeInsets.zero, title: Text('Licences', style: context.t.titleSmall), trailing: const Icon(Icons.chevron_right),
+          onTap: () => showLicensePage(context: context, applicationName: 'Fulcrum')),
+      const SizedBox(height: 12),
+      OutlinedButton(
+          style: OutlinedButton.styleFrom(foregroundColor: context.c.red),
+          onPressed: () async {
+            if (await confirm(context, 'Delete all your data?', 'Your plan, workouts, body entries and own exercises are removed from this phone. This cannot be undone. Save a backup first if you may want them.', 'Delete all', danger: true)) {
+              await s.eraseAll();
+            }
+          },
+          child: const Text('Delete all my data')),
     ]);
   }
 
