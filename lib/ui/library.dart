@@ -195,7 +195,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 showSelectedIcon: false, segments: [for (final v in viewYaws.keys) ButtonSegment(value: v, label: Text(v))],
                 selected: {view}, onSelectionChanged: (v) => setState(() => view = v.first)),
             const SizedBox(height: 8),
-            Text('Drag the figure to turn it. Coral shows the muscles that work most.', style: context.t.bodySmall),
+            Text('Drag the figure to turn it. Red-orange shows the muscles that work most.', style: context.t.bodySmall),
             const SizedBox(height: 16),
           ],
           if (e.custom && !e.animated)

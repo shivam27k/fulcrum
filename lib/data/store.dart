@@ -11,11 +11,17 @@ import 'rest.dart';
 
 const schemaVersion = 1;
 
+enum DayKind { lift, walk, rest }
+
+String dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
 /// All app data. One versioned JSON document, used for autosave and backup.
 class Store extends ChangeNotifier {
   Profile? profile;
   List<Routine> routines = [];
   List<String> week = []; // routine ids in training order
+  List<int> trainDays = []; // weekdays, 1 is Monday. Empty follows the plan's size.
+  Set<String> walks = {}; // days a walk or rest was ticked, as dayKey
   int cursor = 0;
   DateTime planStart = DateTime.now();
   List<Workout> history = []; // oldest first
@@ -51,7 +57,7 @@ class Store extends ChangeNotifier {
 
   Map<String, dynamic> toJson() => {
         'app': 'fulcrum', 'version': schemaVersion, 'profile': profile?.toJson(),
-        'routines': [for (final r in routines) r.toJson()], 'week': week, 'cursor': cursor,
+        'routines': [for (final r in routines) r.toJson()], 'week': week, 'trainDays': trainDays, 'walks': [...walks], 'cursor': cursor,
         'planStart': planStart.toIso8601String(), 'history': [for (final w in history) w.toJson()],
         'active': active?.toJson(), 'body': [for (final b in body) b.toJson()],
         'custom': [for (final e in custom) e.toJson()], 'theme': theme, 'showRir': showRir, 'toured': toured,
@@ -71,6 +77,8 @@ class Store extends ChangeNotifier {
     profile = p;
     routines = r;
     week = w;
+    trainDays = [for (final d in j['trainDays'] ?? const []) if (d is int && d > 0 && d < 8) d];
+    walks = {for (final d in j['walks'] ?? const []) '$d'};
     cursor = j['cursor'] ?? 0;
     planStart = DateTime.parse(j['planStart']);
     history = h;
@@ -80,8 +88,29 @@ class Store extends ChangeNotifier {
     theme = j['theme'] ?? 'system';
     showRir = j['showRir'] ?? false;
     toured = j['toured'] ?? false;
+    if (j['trainDays'] == null) _restoreDays();
     _recordCache = null;
     notifyListeners();
+  }
+
+  /// Earlier versions cut 5 and 6 day plans down to 4 for newer lifters.
+  void _restoreDays() {
+    final p = profile;
+    if (p == null || p.days < 5 || p.tier > 1) return;
+    final old = generatePlan(Profile.from(p.toJson())..days = 4);
+    if (week.join() != [for (final r in old) r.id].join()) return;
+    final ids = [for (final n in split(p)) 'gen_${n.replaceAll(' ', '_')}'];
+    final untouched = old.every((r) => jsonEncode(r.toJson()) == jsonEncode(routine(r.id)?.toJson()));
+    final plan = generatePlan(p);
+    if (untouched) {
+      routines = [...plan, ...routines.where((r) => !r.id.startsWith('gen_'))];
+    } else if (p.days == 5) {
+      // Keep the user's changes and add only what is missing.
+      routines = [...routines, ...plan.where((r) => routine(r.id) == null)];
+    } else {
+      return;
+    }
+    week = ids;
   }
 
   /// Call after any change: redraws and saves shortly after.
@@ -164,6 +193,7 @@ class Store extends ChangeNotifier {
     // Replace the generated plan, keep routines the user made.
     routines = [...generatePlan(p), ...routines.where((r) => !r.id.startsWith('gen_'))];
     week = [for (final n in split(p)) 'gen_${n.replaceAll(' ', '_')}'];
+    if (trainDays.length != week.length) trainDays = [];
     cursor = 0;
     planStart = DateTime.now();
     if (body.isEmpty) body.add(BodyEntry(DateTime.now(), p.kg, waist: p.waist));
@@ -175,6 +205,48 @@ class Store extends ChangeNotifier {
     return ids.isEmpty ? routines.firstOrNull : routine(ids[cursor % ids.length]);
   }
 
+  /// Weekdays to train on.
+  List<int> get weekdays => trainDays.isNotEmpty
+      ? ([...trainDays]..sort())
+      : switch (week.where((w) => routine(w) != null).length) {
+          0 => const [],
+          1 => const [1],
+          2 => const [1, 4],
+          3 => const [1, 3, 5],
+          4 => const [1, 2, 4, 5],
+          5 => const [1, 2, 3, 5, 6],
+          6 => const [1, 2, 3, 4, 5, 6],
+          _ => const [1, 2, 3, 4, 5, 6, 7],
+        };
+
+  /// The workout planned for a day, or null. Workouts keep their order, so a
+  /// missed one moves to the next training day.
+  Routine? plannedOn(DateTime day, {DateTime? now}) {
+    final ids = week.where((w) => routine(w) != null).toList(), wd = weekdays;
+    if (ids.isEmpty || !wd.contains(day.weekday)) return null;
+    // UTC, so every day is 24 hours long.
+    DateTime u(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+    final today = DateUtils.dateOnly(now ?? DateTime.now());
+    var from = u(today).add(Duration(days: trainedDays.contains(today) ? 1 : 0));
+    if (u(planStart).isAfter(from)) from = u(planStart);
+    final gap = u(day).difference(from).inDays;
+    if (gap < 0) return null;
+    var n = gap ~/ 7 * wd.length;
+    for (var i = 0; i < gap % 7; i++) {
+      if (wd.contains(from.add(Duration(days: i)).weekday)) n++;
+    }
+    return routine(ids[(cursor + n) % ids.length]);
+  }
+
+  /// Puts the week in a new order, given as old positions. The next workout stays next.
+  void setWeek(List<int> order) {
+    final ids = week.where((w) => routine(w) != null).toList();
+    final at = ids.isEmpty ? 0 : cursor % ids.length;
+    week = [for (final i in order) ids[i]];
+    cursor = order.indexOf(at);
+    touch();
+  }
+
   /// Past logs of an exercise, newest first.
   List<ExLog> logsOf(String id) => [
         for (final w in history.reversed)
@@ -182,7 +254,18 @@ class Store extends ChangeNotifier {
             if (e.ex == id && e.work.isNotEmpty) e
       ];
 
-  int get planWeek => DateTime.now().difference(planStart).inDays ~/ 7;
+  /// 1 on the day the plan starts, below 1 before it.
+  int planDay(DateTime d) =>
+      DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(planStart.year, planStart.month, planStart.day)).inDays + 1;
+
+  /// What a day is for. The last day without a workout is for rest, the others for a walk.
+  DayKind kindOf(DateTime d) {
+    final wd = weekdays;
+    if (wd.isEmpty || wd.contains(d.weekday)) return DayKind.lift;
+    return [1, 2, 3, 4, 5, 6, 7].lastWhere((x) => !wd.contains(x)) == d.weekday ? DayKind.rest : DayKind.walk;
+  }
+
+  int get planWeek => math.max(0, planDay(DateTime.now()) - 1) ~/ 7;
   bool get returning => profile?.level == 4 && planWeek < 3;
   bool get deloadDue {
     if (profile == null || returning) return false;

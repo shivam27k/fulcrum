@@ -27,7 +27,7 @@ class ProgressScreen extends StatelessWidget {
     }
     final lifted = <String>{for (final w in s.history.reversed) for (final e in w.items) e.ex}.take(30);
     return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
-      Text('Progress', style: context.t.displaySmall?.copyWith(fontSize: 26)),
+      Text('Progress', style: context.t.displaySmall),
       const SizedBox(height: 6),
       Text(
           s.history.isEmpty
@@ -40,7 +40,7 @@ class ProgressScreen extends StatelessWidget {
       Row(children: [
         Expanded(child: Text('Body weight', style: context.t.headlineSmall)),
         if (s.body.isNotEmpty) TextButton(onPressed: () => _entries(context, s), child: const Text('Edit')),
-        TextButton.icon(onPressed: () => _weigh(context, s), icon: const Icon(Icons.add), label: const Text('Add')),
+        TextButton.icon(onPressed: () => weighIn(context, s), icon: const Icon(Icons.add), label: const Text('Add')),
       ]),
       LineChart([for (final b in s.body) (b.date, s.show(b.kg))], s.unit),
       ..._weightAdvice(context, s),
@@ -175,29 +175,29 @@ class ProgressScreen extends StatelessWidget {
               ),
             ),
           ));
+}
 
-  Future<void> _weigh(BuildContext context, Store s) async {
-    var kg = s.body.lastOrNull?.kg ?? s.profile?.kg ?? 70;
-    double? waist = s.body.lastOrNull?.waist;
-    final ok = await showModalBottomSheet<bool>(
-        context: context, isScrollControlled: true,
-        builder: (c) => StatefulBuilder(
-              builder: (c, set) => Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(c).bottom + MediaQuery.paddingOf(c).bottom),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  NumberRow(label: 'Weight', value: s.show(kg), step: .1, min: 20, max: 700, unit: s.unit, onChanged: (v) => set(() => kg = s.read(v))),
-                  NumberRow(label: 'Waist', value: waist ?? 0, step: .5, min: 0, max: 200, unit: 'cm', onChanged: (v) => set(() => waist = v < 40 ? null : v)),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
-                ]),
-              ),
-            ));
-    if (ok != true) return;
-    s.body.removeWhere((b) => DateUtils.isSameDay(b.date, DateTime.now()));
-    s.body.add(BodyEntry(DateTime.now(), kg, waist: waist));
-    s.profile?.kg = kg;
-    s.touch();
-  }
+Future<void> weighIn(BuildContext context, Store s) async {
+  var kg = s.body.lastOrNull?.kg ?? s.profile?.kg ?? 70;
+  double? waist = s.body.lastOrNull?.waist;
+  final ok = await showModalBottomSheet<bool>(
+      context: context, isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+            builder: (c, set) => Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(c).bottom + MediaQuery.paddingOf(c).bottom),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                NumberRow(label: 'Weight', value: s.show(kg), step: .1, min: 20, max: 700, unit: s.unit, onChanged: (v) => set(() => kg = s.read(v))),
+                NumberRow(label: 'Waist', value: waist ?? 0, step: .5, min: 0, max: 200, unit: 'cm', onChanged: (v) => set(() => waist = v < 40 ? null : v)),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+              ]),
+            ),
+          ));
+  if (ok != true) return;
+  s.body.removeWhere((b) => DateUtils.isSameDay(b.date, DateTime.now()));
+  s.body.add(BodyEntry(DateTime.now(), kg, waist: waist));
+  s.profile?.kg = kg;
+  s.touch();
 }
 
 class ExerciseHistory extends StatelessWidget {

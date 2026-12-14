@@ -143,7 +143,7 @@ class _OnboardingState extends State<Onboarding> {
                 duration: const Duration(milliseconds: 1400),
                 curve: Curves.elasticOut,
                 builder: (_, t, _) => SizedBox(
-                    width: 148, height: 170, child: CustomPaint(painter: LogoPainter(const Color(0xFFF6EFE3), Palette.dark.warm, tilt: t)))),
+                    width: 148, height: 170, child: CustomPaint(painter: LogoPainter(const Color(0xFFFFFFFF), Palette.dark.glow, tilt: t)))),
             const SizedBox(height: 28),
             Text('Fulcrum', style: ar(54, 850, wdth: 120, h: 1, color: Colors.white)),
             const SizedBox(height: 14),
@@ -239,7 +239,7 @@ class _OnboardingState extends State<Onboarding> {
         if (p.tier < 2 && p.days > 4)
           Padding(
               padding: const EdgeInsets.only(bottom: 24),
-              child: Text('Your plan will have 4 lifting days, so you recover well. Walk on the other days.', style: c.t.bodyMedium)),
+              child: Text('3 or 4 days are plenty while you are new. With ${p.days}, each session is shorter so you still recover.', style: c.t.bodyMedium)),
         _seg('How long is each session?', const [20, 30, 45, 60], p.minutes, (v) => '$v min', (v) => p.minutes = v),
         _h('How active is the rest of your day?'),
         for (final a in const [(1.2, 'Mostly sitting'), (1.375, 'Some walking'), (1.55, 'On my feet a lot'), (1.725, 'Physical job'), (1.9, 'Very heavy physical work')])
@@ -327,7 +327,7 @@ class _OnboardingState extends State<Onboarding> {
     final plan = generatePlan(p), names = split(p), n = nutrition(p);
     final vol = weeklySets(plan, names, (id) => builtInById[id]);
     return [
-      _h('Your week', '${names.length} sessions of about ${p.minutes} minutes. You can change anything later.'),
+      _h('Your week', '${names.length} sessions of up to ${p.minutes} minutes. You can choose the weekdays on Today, and change anything later.'),
       for (final (i, name) in names.indexed)
         Padding(
           padding: const EdgeInsets.only(bottom: 16),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// A pool at dusk: sea glass and deep petrol, coral for warmth, apricot for light.
-/// Coral marks muscles at work. See docs/DESIGN.md; contrast is checked in tests.
+/// A gym's program card: white and near-black, red-orange for lifting, green for
+/// walks, violet for rest and plate yellow. Red-orange marks muscles at work. See docs/DESIGN.md; contrast is checked in tests.
 class Palette extends ThemeExtension<Palette> {
   final Color ground, surface, raised, ink, soft, line, main, onMain, mainWash, warm, warmWash, glow, onGlow, green, onGreen, greenWash, red;
   final Color skyTop, skyLow; // behind the figure
@@ -14,26 +14,26 @@ class Palette extends ThemeExtension<Palette> {
   });
 
   static const light = Palette(
-    ground: Color(0xFFE6F1EF), surface: Color(0xFFFCFFFE), raised: Color(0xFFF0F7F5),
-    ink: Color(0xFF0C2E33), soft: Color(0xFF46666A), line: Color(0xFFC3DAD7),
-    main: Color(0xFF0B666C), onMain: Color(0xFFFFFFFF), mainWash: Color(0xFFCDE9E5),
-    warm: Color(0xFFEE5A49), warmWash: Color(0xFFFFE1DA),
-    glow: Color(0xFFFFBE7D), onGlow: Color(0xFF3B1E0C),
-    green: Color(0xFF3C7417), onGreen: Color(0xFFFFFFFF), greenWash: Color(0xFFE2F1D2),
-    red: Color(0xFFAF1D57),
-    skyTop: Color(0xFFBFE4DF), skyLow: Color(0xFFFFE0CF),
-    skin: Color(0xFFC98C68), hair: Color(0xFF2B1B18), shirt: Color(0xFF2F7F86), shorts: Color(0xFF123F46), shoe: Color(0xFF0C2E33),
+    ground: Color(0xFFF5F3EF), surface: Color(0xFFFFFFFF), raised: Color(0xFFF5F3EF),
+    ink: Color(0xFF17181B), soft: Color(0xFF5D5F66), line: Color(0xFFE4E2DE),
+    main: Color(0xFFC83413), onMain: Color(0xFFFFFFFF), mainWash: Color(0xFFFFE2D8),
+    warm: Color(0xFFE8431F), warmWash: Color(0xFFFFE7DF),
+    glow: Color(0xFFFFC21A), onGlow: Color(0xFF2A1F00),
+    green: Color(0xFF0B7A48), onGreen: Color(0xFFFFFFFF), greenWash: Color(0xFFDDF2E6),
+    red: Color(0xFFA3123F),
+    skyTop: Color(0xFFF5F3EF), skyLow: Color(0xFFFFE9E1),
+    skin: Color(0xFFC98C68), hair: Color(0xFF2B1B18), shirt: Color(0xFF5B5F69), shorts: Color(0xFF22242A), shoe: Color(0xFF17181B),
   );
   static const dark = Palette(
-    ground: Color(0xFF09262C), surface: Color(0xFF10343B), raised: Color(0xFF174249),
-    ink: Color(0xFFEAF7F3), soft: Color(0xFFA8C8C6), line: Color(0xFF2A5961),
-    main: Color(0xFF82E0D1), onMain: Color(0xFF04262A), mainWash: Color(0xFF1C535A),
-    warm: Color(0xFFFF8A75), warmWash: Color(0xFF51363A),
-    glow: Color(0xFFFFC890), onGlow: Color(0xFF3B1E0C),
-    green: Color(0xFFB4DF7E), onGreen: Color(0xFF17300A), greenWash: Color(0xFF2A4C36),
-    red: Color(0xFFFF9FBF),
-    skyTop: Color(0xFF123E4A), skyLow: Color(0xFF5A3D4B),
-    skin: Color(0xFFD9A07B), hair: Color(0xFF1B1211), shirt: Color(0xFF6FC2BC), shorts: Color(0xFF2C6A73), shoe: Color(0xFFEAF7F3),
+    ground: Color(0xFF121316), surface: Color(0xFF1A1C20), raised: Color(0xFF26292F),
+    ink: Color(0xFFECEAE6), soft: Color(0xFFA9ABB1), line: Color(0xFF34373E),
+    main: Color(0xFFFF8E70), onMain: Color(0xFF2B0B02), mainWash: Color(0xFF4A2418),
+    warm: Color(0xFFFF6A45), warmWash: Color(0xFF45231A),
+    glow: Color(0xFFFFC21A), onGlow: Color(0xFF2A1F00),
+    green: Color(0xFF63D39A), onGreen: Color(0xFF04210F), greenWash: Color(0xFF15372A),
+    red: Color(0xFFFF8FB1),
+    skyTop: Color(0xFF1F2126), skyLow: Color(0xFF3A251F),
+    skin: Color(0xFFD9A07B), hair: Color(0xFF1B1211), shirt: Color(0xFF8B909B), shorts: Color(0xFF4A4E57), shoe: Color(0xFFECEAE6),
   );
 
   @override
@@ -73,9 +73,9 @@ ThemeData buildTheme(Palette p, Brightness b) {
     scaffoldBackgroundColor: p.ground,
     extensions: [p],
     textTheme: TextTheme(
-      displayLarge: ar(52, 800, wdth: 118, h: 1.0, color: p.ink, tab: true),
-      displaySmall: ar(32, 800, wdth: 115, h: 1.1, color: p.ink),
-      headlineSmall: ar(23, 750, wdth: 110, h: 1.2, color: p.ink),
+      displayLarge: ar(56, 800, wdth: 68, h: 1.0, color: p.ink, tab: true),
+      displaySmall: ar(36, 800, wdth: 68, h: 1.05, color: p.ink),
+      headlineSmall: ar(26, 800, wdth: 70, h: 1.1, color: p.ink),
       titleMedium: ar(17, 650, wdth: 103, h: 1.25, color: p.ink),
       titleSmall: ar(15, 600, color: p.ink),
       bodyLarge: ar(16, 430, h: 1.45, color: p.ink),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../data/models.dart';
 import '../data/planner.dart';
 import '../data/store.dart';
 import '../data/catalog.dart';
 import 'custom_edit.dart';
+import 'day_calendar.dart';
+import 'day_cards.dart';
 import 'figure.dart';
 import 'library.dart';
 import 'progress.dart';
@@ -40,7 +43,7 @@ class _HomeState extends State<Home> {
       },
       child: Scaffold(
         body: SafeArea(
-          bottom: false,
+          bottom: false, top: tab != 0, // Today's band runs under the status bar
           child: switch (tab) { 0 => const Today(), 1 => const Library(), 2 => const ProgressScreen(), _ => const SettingsScreen() },
         ),
         bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -113,31 +116,65 @@ class _ResumeBar extends StatelessWidget {
   }
 }
 
-class Today extends StatelessWidget {
+class Today extends StatefulWidget {
   const Today({super.key});
   @override
+  State<Today> createState() => _TodayState();
+}
+
+class _TodayState extends State<Today> {
+  DateTime? picked; // null follows the clock
+  @override
   Widget build(BuildContext context) {
-    final s = StoreScope.of(context), p = context.c, now = DateTime.now();
+    final s = StoreScope.of(context), now = DateTime.now();
     final next = s.next, today = DateUtils.dateOnly(now);
-    final done = s.trainedDays.contains(today);
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    final hello = now.hour < 5 ? 'Up late' : now.hour < 12 ? 'Good morning' : now.hour < 17 ? 'Good afternoon' : 'Good evening';
-    final last = s.history.lastOrNull;
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 28), children: [
+    final day = picked ?? today, plan = s.plannedOn(day), logged = loggedOn(s, day), kind = s.kindOf(day);
+    final off = s.week.isNotEmpty && plan == null && logged.isEmpty && s.planDay(day) > 0 && kind != DayKind.lift;
+    DateTime? coming;
+    for (var i = 1; i < 800 && coming == null; i++) {
+      final d = DateTime(today.year, today.month, today.day + i);
+      if (s.plannedOn(d) != null) coming = d;
+    }
+    final String title;
+    if (plan != null) {
+      title = 'Do these in order. Stop before your form slips.';
+    } else if (coming == null) {
+      title = 'Next workout';
+    } else {
+      title = 'Next, ${coming == DateTime(today.year, today.month, today.day + 1) ? 'tomorrow' : 'on ${weekdayDate(coming)}'}';
+    }
+    final hue = hueOf(logged.isNotEmpty || s.planDay(day) < 1 ? DayKind.lift : kind);
+    return Column(children: [
+      // Keeps the status bar readable over the scrolled page.
+      AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: context.c.surface),
+          child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
+              height: MediaQuery.viewPaddingOf(context).top, color: hue)),
+      Expanded(child: ListView(padding: EdgeInsets.zero, children: [
+      DayBand(day, plan, (d) => setState(() => picked = d == today ? null : d)),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(hello, style: context.t.displaySmall),
-          Text('${days[today.weekday - 1]}, ${today.day} ${months[today.month - 1]}', style: context.t.bodyLarge?.copyWith(color: p.soft)),
-        ]),
-      ),
-      const SizedBox(height: 16),
-      if (next != null) _Hero(next, done, key: ValueKey(next.id)) else _empty(context),
-      if (s.returning) _note(context, 'Week ${s.planWeek + 1} back: lighter weights and fewer sets. You reach normal training in week 4.'),
-      if (s.deloadDue) _note(context, 'Deload week: half the sets, and stop with 4 or more reps left. You come back stronger.'),
-      const SizedBox(height: 12),
-      const _Week(),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final w in logged) LoggedCard(w),
+      if (off) ...[OffDay(day, kind, key: ValueKey('off$day')), const SizedBox(height: 22)],
+      if (plan != null)
+        SessionCard(plan, title, now: day == today, key: ValueKey('${plan.id}$day'))
+      else if (day == today)
+        next == null ? _empty(context) : SessionCard(next, title, now: coming == null, key: ValueKey(next.id))
+      else if (logged.isEmpty && !off)
+        Text(
+            s.week.isEmpty
+                ? 'Nothing logged on this day.'
+                : s.planDay(day) < 1
+                    ? 'Your plan had not started on this day.'
+                    : 'No workout logged. Your plan moved on to the next training day.',
+            style: context.t.bodyLarge),
+      if (planNote(s, day, s.planDay(day)) case final t?)
+        Container(
+            margin: const EdgeInsets.only(top: 12), padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: context.c.warmWash, borderRadius: BorderRadius.circular(16)),
+            child: Text(t, style: ar(15, 500, h: 1.35, color: context.c.ink))),
       const SizedBox(height: 12),
       Row(children: [
         _action(context, Icons.play_arrow_rounded, 'Empty workout', () => startRoutine(context, null)),
@@ -150,25 +187,16 @@ class Today extends StatelessWidget {
         const SizedBox(width: 10),
         _action(context, Icons.accessibility_new, 'New exercise', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomEdit()))),
       ]),
-      if (last != null) ...[
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: p.warmWash, borderRadius: BorderRadius.circular(22)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Last time', style: ar(14, 600, color: p.ink)),
-            const SizedBox(height: 2),
-            Text(last.name, style: context.t.headlineSmall),
-            Text('${shortDate(last.start)}, ${plural(last.doneSets, 'set')}${last.volume > 0 ? ', ${s.fmt(last.volume.roundToDouble())} ${s.unit} lifted' : ''}', style: context.t.bodyMedium),
-          ]),
-        ),
-      ],
       if (s.routines.isNotEmpty) ...[
         const SizedBox(height: 26),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('Your routines', style: context.t.headlineSmall)),
         const SizedBox(height: 10),
         for (final r in s.routines) _RoutineCard(r),
       ],
+      if (s.week.isNotEmpty && s.profile != null) ...[const SizedBox(height: 26), const FoodAndTracking()],
+        ]),
+      ),
+    ])),
     ]);
   }
 
@@ -184,11 +212,6 @@ class Today extends StatelessWidget {
           ),
         ),
       );
-
-  Widget _note(BuildContext context, String t) => Container(
-      margin: const EdgeInsets.only(top: 12), padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: context.c.glow, borderRadius: BorderRadius.circular(18)),
-      child: Text(t, style: ar(15, 520, h: 1.35, color: context.c.onGlow)));
 
   Widget _empty(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(30),
@@ -206,54 +229,6 @@ class Today extends StatelessWidget {
           ]),
         ),
       );
-}
-
-/// This week at a glance.
-class _Week extends StatelessWidget {
-  const _Week();
-  @override
-  Widget build(BuildContext context) {
-    final s = StoreScope.of(context), p = context.c;
-    final today = DateUtils.dateOnly(DateTime.now());
-    final monday = DateTime(today.year, today.month, today.day - (today.weekday - 1));
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    final n = s.trainedDays.where((d) => !d.isBefore(monday)).length, goal = s.week.length;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
-      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(22)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(children: [
-            Expanded(child: Text(goal > 0 ? (n >= goal ? 'Week complete' : '$n of $goal this week') : '${plural(n, 'day')} this week', style: context.t.titleMedium)),
-            if (s.weekStreak > 1) Text('${s.weekStreak} weeks in a row', style: ar(14, 620, color: p.main)),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        Row(children: [
-          for (var i = 0; i < 7; i++)
-            Expanded(
-              child: () {
-                final d = DateTime(monday.year, monday.month, monday.day + i);
-                final trained = s.trainedDays.contains(d), now = d == today;
-                return Semantics(
-                  label: '${days[i]}${trained ? ', trained' : ''}',
-                  child: Column(children: [
-                    Text(days[i].substring(0, 1), style: ar(13, now ? 750 : 500, color: now ? p.ink : p.soft)),
-                    const SizedBox(height: 6),
-                    Container(
-                      width: 36, height: 36, alignment: Alignment.center,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: trained ? p.green : now ? p.mainWash : p.raised, border: now ? Border.all(color: p.main, width: 2) : null),
-                      child: trained ? Icon(Icons.check, size: 19, color: p.onGreen) : Text('${d.day}', style: ar(13.5, 600, tab: true, color: p.ink)),
-                    ),
-                  ]),
-                );
-              }(),
-            ),
-        ]),
-      ]),
-    );
-  }
 }
 
 class _RoutineCard extends StatelessWidget {
@@ -313,76 +288,5 @@ class _RoutineCard extends StatelessWidget {
   }
 }
 
-/// The next workout on a dusk stage. Tap a move below to see it.
-class _Hero extends StatefulWidget {
-  final Routine r;
-  final bool done;
-  const _Hero(this.r, this.done, {super.key});
-  @override
-  State<_Hero> createState() => _HeroState();
-}
-
-class _HeroState extends State<_Hero> {
-  String? shown;
-  @override
-  Widget build(BuildContext context) {
-    final s = StoreScope.of(context), p = context.c, r = widget.r;
-    final moves = [for (final i in r.items) if (s.ex(i.ex)?.animated ?? false) s.ex(i.ex)!];
-    final now = moves.where((e) => e.id == shown).firstOrNull ?? moves.firstOrNull;
-    // Work plus rest for each set, and a minute to change over.
-    final mins = (r.items.fold(0, (a, i) => a + i.sets * ((i.superset ? 20 : i.rest) + 40)) / 60 + r.items.length).round();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(30),
-      child: FigureStage(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (now != null)
-            SizedBox(
-              height: 270,
-              child: Stack(children: [
-                Positioned.fill(
-                    child: GestureDetector(
-                        onTap: () => showExercise(context, now), child: FigureView(now, interactive: true, playing: !MediaQuery.disableAnimationsOf(context)))),
-                Positioned(left: 22, top: 18, child: Text(now.name, style: ar(15, 620, color: p.ink))),
-              ]),
-            ),
-          if (moves.length > 1)
-            SizedBox(
-              height: 70,
-              child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 18), children: [
-                for (final e in moves)
-                  Semantics(
-                    button: true, selected: e == now, label: 'Show ${e.name}',
-                    child: GestureDetector(
-                      onTap: () => setState(() => shown = e.id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180), width: 66, margin: const EdgeInsets.only(right: 8, bottom: 4),
-                        decoration: BoxDecoration(
-                            color: p.surface.withValues(alpha: e == now ? .95 : .5), borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: e == now ? p.main : Colors.transparent, width: 2)),
-                        child: StillFigure(e),
-                      ),
-                    ),
-                  ),
-              ]),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(widget.done ? 'Done today. Next up:' : 'Next workout', style: ar(14.5, 560, color: p.ink)),
-              Text(r.name, style: context.t.displaySmall?.copyWith(fontSize: 34)),
-              const SizedBox(height: 4),
-              Text('${plural(r.items.length, 'exercise')}, ${plural(r.setCount, 'set')}, about $mins minutes', style: ar(15.5, 480, color: p.ink)),
-              const SizedBox(height: 16),
-              FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size(64, 58)),
-                  onPressed: () => startRoutine(context, r), child: Text(widget.done ? 'Start it now' : 'Start workout')),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-String volumeNote(Profile p) => switch (p.tier) { 0 => '4 to 8', 1 => '8 to 12', _ => '10 to 20' };
+String volumeNote(Profile p) => '${weeklyTarget(p).$1} to ${weeklyTarget(p).$2}';
 Map<String, int> thisWeek(Store s) => weeklySets(s.routines, [for (final id in s.week) s.routine(id)?.name ?? ''], s.ex);

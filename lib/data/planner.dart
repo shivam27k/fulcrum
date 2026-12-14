@@ -66,9 +66,7 @@ const _alt = {
 };
 
 List<String> split(Profile p) {
-  var d = p.days;
-  if (p.tier < 2) d = math.min(d, 4);
-  return switch (d) {
+  return switch (p.days) {
     2 => ['Full body A', 'Full body B'],
     3 => ['Full body A', 'Full body B', 'Full body A'],
     4 => ['Upper A', 'Lower A', 'Upper B', 'Lower B'],
@@ -93,7 +91,7 @@ int _score(Exercise e, Profile p) {
 }
 
 /// Target hard sets per muscle per week.
-(int, int) weeklyTarget(Profile p) => switch (p.tier) { 0 => (4, 8), 1 => (8, 12), _ => (10, 20) };
+(int, int) weeklyTarget(Profile p) => switch (p.tier) { 0 => (4, p.days > 4 ? 10 : 8), 1 => (8, 12), _ => (10, 20) };
 
 /// Muscles the plan aims for. Forearms have no direct exercise.
 final targetGroups = [for (final g in muscleGroups) if (g != 'Forearms') g];

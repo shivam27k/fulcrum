@@ -11,6 +11,7 @@ import 'package:gym_app/data/store.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/rig/free.dart';
 import 'package:gym_app/ui/animator.dart';
+import 'package:gym_app/ui/day_calendar.dart';
 import 'package:gym_app/ui/library.dart';
 import 'package:gym_app/ui/theme.dart';
 
@@ -125,7 +126,7 @@ void main() {
             for (final avoid in [<String>{}, {'knee'}, {'shoulder', 'wrist', 'back', 'knee'}]) {
               final p = Profile(level: level, days: days, minutes: min, equipment: eq, avoid: avoid);
               final plan = generatePlan(p);
-              if (p.tier < 2) expect(split(p).length, lessThanOrEqualTo(4));
+              expect(split(p).length, days);
               for (final r in plan) {
                 expect(r.items, isNotEmpty, reason: '${r.name} $eq $avoid');
                 expect(r.setCount, lessThanOrEqualTo(sessionSets(min).$2));
@@ -227,6 +228,114 @@ void main() {
     expect(nutrition(Profile(kg: 80, cm: 180, age: 30)).bmr, 1780);
   });
 
+  test('a saved plan that lost days gets them back once', () {
+    final p = Profile(days: 5, equipment: {'dumbbell', 'bench'});
+    Map<String, dynamic> old({bool edited = false}) {
+      final s = Store()..installPlan(p);
+      s.routines = generatePlan(Profile.from(p.toJson())..days = 4);
+      if (edited) s.routines.first.items.first.sets = 7;
+      s.week = [for (final r in s.routines) r.id];
+      s.cursor = 2;
+      return jsonDecode(jsonEncode(s.toJson()))..remove('trainDays');
+    }
+
+    final a = Store()..apply(old());
+    expect(a.week.length, 5);
+    expect(a.cursor, 2);
+    expect(a.week.every((id) => a.routine(id) != null), isTrue);
+    final b = Store()..apply(old(edited: true));
+    expect(b.week.length, 5);
+    expect(b.routines.first.items.first.sets, 7);
+    // Taking a day out afterwards is kept.
+    b.week.removeLast();
+    expect((Store()..apply(jsonDecode(jsonEncode(b.toJson())))).week.length, 4);
+  });
+
+  test('each training day has a workout and the order carries on', () {
+    final s = Store()..installPlan(Profile(days: 5, equipment: {'dumbbell'}));
+    s.trainDays = [1, 3, 5];
+    final mon = DateTime(2026, 11, 30);
+    s.planStart = mon;
+    String? on(int d, [DateTime? now]) => s.plannedOn(DateTime(2026, 11, 30 + d), now: now ?? mon)?.name;
+    expect([for (var d = 0; d < 10; d++) on(d)], ['Upper A', null, 'Lower A', null, 'Upper B', null, null, 'Lower B', null, 'Full body']);
+    // A missed day moves on to the next training day.
+    expect(on(0, DateTime(2026, 12, 1)), isNull);
+    expect(on(2, DateTime(2026, 12, 1)), 'Upper A');
+    // Today counts as used once a workout is logged.
+    s.history.add(Workout('w', 'Upper A', mon, []));
+    s.cursor = 1;
+    expect(on(0), isNull);
+    expect(on(2), 'Lower A');
+    // Daylight saving does not shift a day.
+    for (var d = 1; d < 400; d++) {
+      expect(on(d) == null, !s.trainDays.contains(DateTime(2026, 11, 30 + d).weekday));
+    }
+    // A later start moves the whole plan.
+    s.planStart = DateTime(2026, 12, 9);
+    expect(on(2), isNull);
+    expect(on(9), 'Lower A');
+    expect(s.planDay(DateTime(2026, 12, 9)), 1);
+    expect([for (var d = 0; d < 7; d++) s.kindOf(DateTime(2026, 11, 30 + d)).name], ['lift', 'walk', 'lift', 'walk', 'lift', 'walk', 'rest']);
+    // Reordering keeps the plan's place.
+    s.setWeek([1, 0, 2, 3, 4]);
+    expect(s.next!.name, 'Lower A');
+    s.trainDays = [];
+    expect(s.weekdays, [1, 2, 3, 5, 6]);
+    s.flush();
+  });
+
+  testWidgets('home calendar shows any day', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.625;
+    addTearDown(t.view.reset);
+    final s = Store()..installPlan(Profile(days: 5, equipment: {'dumbbell', 'bench'}))..toured = true;
+    await t.pumpWidget(FulcrumApp(s));
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await settle();
+    expect(find.text('0 of 5 this week'), findsOneWidget);
+    await t.tap(find.byTooltip('Next week'));
+    await settle();
+    final now = DateTime.now();
+    final mon = DateTime(now.year, now.month, now.day - now.weekday + 8);
+    final r = s.plannedOn(mon)!;
+    await t.tap(find.byKey(ValueKey(mon)));
+    await settle();
+    expect(find.text(r.name), findsWidgets);
+    expect(find.text(s.ex(r.items.first.ex)!.name), findsWidgets);
+    // Nothing in the header moves from one day to the next.
+    final spots = <double>{}, ends = <double>{};
+    for (var i = 0; i < 14; i++) {
+      if (i == 7) {
+        await t.tap(find.byTooltip('Next week'));
+        await settle();
+      }
+      final d = DateTime(mon.year, mon.month, mon.day + i);
+      if (i == 3) s.walks.add(dayKey(d));
+      await t.tap(find.byKey(ValueKey(d)));
+      await settle();
+      spots.add(t.getTopLeft(find.byKey(ValueKey(d))).dy);
+      ends.add(t.getBottomLeft(find.byType(DayBand)).dy);
+    }
+    expect(spots, hasLength(1));
+    expect(ends, hasLength(1));
+    await t.tap(find.byTooltip('Show month'));
+    await settle();
+    expect(find.byTooltip('Next month'), findsOneWidget);
+    await t.tap(find.text('Back to today'));
+    await settle();
+    await t.tap(find.byTooltip('Choose training days'));
+    await settle();
+    expect(find.text('Training days'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
+
   test('double progression and stall', () {
     ExLog l(double kg, int reps) => ExLog('x19', [for (var i = 0; i < 3; i++) SetLog(kg, reps, done: true)]);
     final e = builtInById['x19']!;
@@ -299,8 +408,11 @@ void main() {
     s.installPlan(Profile(equipment: {'dumbbell', 'bench'}));
     await t.pumpWidget(FulcrumApp(s));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Next workout'), findsOneWidget);
-    await t.tap(find.text('Start workout'));
+    // The test may run on a rest day.
+    final start = find.byWidgetPredicate((w) => w is Text && (w.data == 'Start workout' || w.data == 'Start it now'));
+    await t.ensureVisible(start);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(start);
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Finish'), findsOneWidget);

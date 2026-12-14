@@ -77,7 +77,7 @@ class _FigureViewState extends State<FigureView> with SingleTickerProviderStateM
   }
 }
 
-/// The dusk backdrop behind a figure.
+/// The backdrop behind a figure.
 class FigureStage extends StatelessWidget {
   final Widget child;
   const FigureStage({super.key, required this.child});
@@ -168,7 +168,7 @@ class FigurePainter extends CustomPainter {
     void shade(V3 a, V3 c, double w) {
       final h = ((a.y + c.y) / 2).clamp(0.0, 2.0);
       final pa = proj(V3(a.x, 0, a.z)).$1, pc = proj(V3(c.x, 0, c.z)).$1, d = pc - pa;
-      final col = (dark ? const Color(0xFF02090B) : p.ink).withValues(alpha: (dark ? .5 : .22) / (1 + h * 1.3));
+      final col = (dark ? const Color(0xFF000000) : p.ink).withValues(alpha: (dark ? .5 : .22) / (1 + h * 1.3));
       // A soft ellipse: the look of a blur without the cost of one.
       final ry = (w * .75 + h * .03) * scale, rx = d.distance / 2 + ry;
       canvas.save();

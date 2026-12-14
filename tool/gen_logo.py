@@ -2,7 +2,7 @@
 import base64, pathlib, subprocess, sys
 from PIL import Image
 R = pathlib.Path('.')
-IVORY, CORAL, TOP, LOW = '#F6EFE3', '#FF8A75', '#0E555C', '#052A30'
+IVORY, CORAL, TOP, LOW = '#FFFFFF', '#FFC21A', '#D63A17', '#B42A0C'
 # Every slanted edge has the same slope (5 across, 9 down), so the arms and the fulcrum share one angle.
 F = 'M36,77 L36,44 A13,13 0 0 1 49,31 L75,31 L70,40 L50,40 A5,5 0 0 0 45,45 L45,49.500 L66,49.500 L61,58.500 L45,58.500 L45,77 Z'
 T = 'M66,59 L76,77 L56,77 Z'

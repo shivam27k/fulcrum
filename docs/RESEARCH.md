@@ -99,7 +99,7 @@ Splits by days per week:
 * 3: Full-body A/B/A.
 * 4: Upper/Lower ×2.
 * 5: Upper/Lower + Full body.
-* 6: Push/Pull/Legs ×2 (intermediate only; beginners cap at 4 lifting days).
+* 6: Push/Pull/Legs ×2 (best for intermediates; newer lifters who choose 5 or 6 days get shorter sessions).
 
 Progression:
 

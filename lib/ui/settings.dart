@@ -25,7 +25,7 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [Expanded(child: Text(a, style: context.t.bodyLarge)), Text(b, style: ar(16, 680, tab: true, color: context.c.ink))]));
     return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
-      Text('You', style: context.t.displaySmall?.copyWith(fontSize: 26)),
+      Text('You', style: context.t.displaySmall),
       const SizedBox(height: 16),
       FilledButton(
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Onboarding(existing: p))),

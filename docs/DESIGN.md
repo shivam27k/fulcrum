@@ -2,19 +2,21 @@
 
 ## Colour
 
-**Idea.** A pool at dusk: teal water, coral skin-warmth, a peach horizon. Each colour has one job.
+**Idea.** A gym's daily program card: white ground, near-black ink, and the day's job sets the colour of its band.
 
 | Token | Light | Dark | Job |
 |---|---|---|---|
-| Ground | `#E6F1EF` | `#09262C` | Background |
-| Surface | `#FCFFFE` | `#10343B` | Cards and sheets |
-| Ink | `#0C2E33` | `#EAF7F3` | Text |
-| Main | `#0B666C` | `#82E0D1` | Main action |
-| Warm | `#EE5A49` | `#FF8A75` | Working muscles |
-| Glow | `#FFBE7D` | `#FFC890` | Time and records: rest, resume, loaded weight |
-| Green | `#3C7417` | `#B4DF7E` | Done |
-| Red | `#AF1D57` | `#FF9FBF` | Remove, avoid |
-| Sky | `#BFE4DF` to `#FFE0CF` | `#123E4A` to `#5A3D4B` | The stage behind a figure |
+| Ground | `#F5F3EF` | `#121316` | Background |
+| Surface | `#FFFFFF` | `#1A1C20` | Cards and sheets |
+| Ink | `#17181B` | `#ECEAE6` | Text |
+| Main | `#C83413` | `#FF8E70` | Main action, lifting days |
+| Warm | `#E8431F` | `#FF6A45` | Working muscles |
+| Glow | `#FFC21A` | `#FFC21A` | Plates, rest, resume, records |
+| Green | `#0B7A48` | `#63D39A` | Done, walks |
+| Rest | `#6A54D6` | `#6A54D6` | Band on recovery days |
+| Red | `#A3123F` | `#FF8FB1` | Remove, avoid |
+
+The bands are the same in both themes and carry white text.
 
 **What the research supports, and what it does not**
 
@@ -28,7 +30,7 @@ Sources: [NN/g on dark mode](https://www.nngroup.com/articles/dark-mode/), [Acce
 
 ## Type
 
-Archivo, one variable family (SIL Open Font License). Headings and numbers use its wide cut, like lettering cast into plates. Numbers are tabular so they do not shift.
+Archivo, one variable family (SIL Open Font License). Headings, days and doses use its narrow cut, like gym signage. Numbers are tabular so they do not shift.
 
 ## Logo
 

@@ -18,7 +18,7 @@ class Tour extends StatefulWidget {
 
 /// Title, what to do, and the demo.
 final tourPages = <(String, String, Widget)>[
-  ('See every move', 'Drag the figure to look from any side. Coral shows the muscles at work.', const _TurnDemo()),
+  ('See every move', 'Drag the figure to look from any side. Red-orange shows the muscles at work.', const _TurnDemo()),
   ('Log a set in one tap', 'Tap the box when you finish a set. Rest starts by itself, and you get an alert even with the screen off.', const _LogDemo()),
   ('Add it, or take it away', 'Whatever you add, you can remove. Try both. In a workout you can also swipe a set left, and undo any removal.', const _AddDemo()),
   ('Build your own routines', 'On Today, tap New routine, add exercises and drag them into order. Turn on “Part of my weekly plan” to put one in your week.', const _OrderDemo()),
@@ -339,6 +339,7 @@ class HelpScreen extends StatelessWidget {
     ('Swap, move or remove an exercise', 'In a workout, tap the three dots on the exercise. You can swap it, move it up or down, add warm-ups, see plates, write a note or remove it.'),
     ('Rest timer', 'It starts when you tick a set. Add or take 15 seconds, or skip it. The alert works with the screen off if you allow notifications.'),
     ('Routines', 'On Today, tap New routine. Add exercises, drag the handle to reorder, tap one to set reps and rest, and tap the cross to take it out.'),
+    ('See and change your days', 'The calendar on Today names the workout on each day. Tap a day to see it, swipe for other weeks, or open the whole month. Tap the sliders to choose your training days, start date and order. If you miss a workout, it moves to your next training day.'),
     ('Change your plan', 'On You, tap Change my plan. Routines you made yourself are kept.'),
     ('Add your own exercise', 'On Exercises, tap Custom. Give it a name, muscles, equipment, set-up notes, tips and mistakes to avoid.'),
     ('Animate your exercise', 'Open your exercise, tap edit, then Animate it. Choose a start, drag the dots to pose the body, add a second pose and play it. Use Side and Front to move parts in both directions.'),
